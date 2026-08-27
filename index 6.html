@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Frau kritzelzauber – Lehrerkalender 2026/27</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#f7f5f4;color:#292626}
+button,input,textarea,select{font:inherit}button{border:1px solid #ddd4d1;background:white;border-radius:10px;padding:9px 13px;cursor:pointer}
+button.primary{background:#d97991;color:white;border-color:#d97991}.app{display:flex;min-height:100vh}
+.sidebar{width:245px;background:white;border-right:1px solid #e2ddda;padding:22px 16px;flex:none}.brand{font-family:Georgia,serif;font-style:italic;font-size:28px;line-height:1.05;margin-bottom:5px}.year{color:#777;margin-bottom:25px}
+.nav button{display:block;width:100%;text-align:left;border:0;background:transparent;color:#1970c5;margin:2px 0;padding:11px 12px}.nav button.active{background:#f7e4e9;color:#333}
+main{flex:1;padding:28px;min-width:0}.top{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #ddd;padding-bottom:16px}.top h1{font-size:26px;margin:0}.actions{display:flex;gap:6px}
+.daybar{display:grid;grid-template-columns:90px 1fr 105px;gap:10px;margin-top:20px}.lesson{background:white;border:1px solid #e0d9d6;border-radius:14px;padding:13px;margin:10px 0;display:grid;grid-template-columns:80px 1fr 150px;gap:12px;align-items:center}.lessonno{font-weight:700}.lesson input{width:100%;padding:11px;border:1px solid #ddd;border-radius:9px}.tools{display:flex;gap:5px;justify-content:flex-end}.tools button{padding:7px 9px;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;margin-top:20px}.card{background:white;border:1px solid #e0d9d6;border-radius:14px;padding:18px}.card h3{margin-top:0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}.modal.hidden{display:none}.modalbox{width:min(760px,100%);background:white;border-radius:18px;padding:20px;box-shadow:0 15px 50px rgba(0,0,0,.2)}.modalhead{display:flex;justify-content:space-between;align-items:center}.modalhead h2{margin:0}.modalhead button{border:0;font-size:26px;padding:2px 8px}.handcanvas{width:100%;height:310px;border:2px dashed #d8cfcc;border-radius:12px;touch-action:none;background:#fff;margin:15px 0}.modalfoot{display:flex;justify-content:flex-end;gap:8px}.muted{color:#777}.toast{position:fixed;bottom:18px;right:18px;background:#292626;color:white;padding:10px 14px;border-radius:10px;z-index:200}
+@media(max-width:800px){.app{display:block}.sidebar{width:100%;border-right:0;border-bottom:1px solid #ddd;padding:12px}.nav{display:flex;overflow:auto}.nav button{min-width:max-content}.brand{font-size:22px}.year{margin-bottom:8px}main{padding:15px}.lesson{grid-template-columns:60px 1fr}.tools{grid-column:2;justify-content:flex-start}.daybar{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand">Frau<br>kritzelzauber</div><div class="year">Lehrerkalender 2026/27</div>
+  <div class="nav" id="nav"></div>
+</aside>
+<main>
+  <div class="top"><h1 id="title"></h1><div class="actions"><button id="prev">‹</button><button id="today">Heute</button><button id="next">›</button><button class="primary" id="addEvent">+ Termin</button></div></div>
+  <section id="content"></section>
+</main>
+</div>
+
+<div class="modal hidden" id="handModal">
+ <div class="modalbox">
+  <div class="modalhead"><h2>✍️ Handschrift</h2><button id="closeHand" aria-label="Schließen">×</button></div>
+  <p class="muted">Mit Apple Pencil schreiben. Für automatische Handschrift-zu-Text-Erkennung kann iPadOS Scribble direkt im Textfeld verwendet werden.</p>
+  <canvas class="handcanvas" id="handCanvas"></canvas>
+  <div class="modalfoot"><button id="clearHand">Löschen</button><button class="primary" id="useTyped">Aa → Druckschrift</button></div>
+ </div>
+</div>
+
+<div class="modal hidden" id="eventModal">
+ <div class="modalbox">
+  <div class="modalhead"><h2 id="eventHeading">Termin</h2><button id="closeEvent">×</button></div>
+  <p><label>Datum<br><input id="evDate" type="date"></label></p>
+  <p><label>Titel<br><input id="evTitle" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:9px"></label></p>
+  <p><label>Farbe<br><select id="evColor"><option value="#d97991">Rosa</option><option value="#6ca6d9">Blau</option><option value="#7dbb91">Grün</option><option value="#d7a24b">Gold</option><option value="#9b82c4">Violett</option></select></label></p>
+  <p><label>Notiz<br><textarea id="evNote" rows="4" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:9px"></textarea></label></p>
+  <div class="modalfoot"><button id="cancelEvent">Abbrechen</button><button class="primary" id="saveEvent">Speichern</button></div>
+ </div>
+</div>
+
+<script>
+const navItems=[["home","Übersicht"],["day","Tagesplanung"],["week","Wochenplanung"],["month","Monatsübersicht"],["year","Jahresübersicht"],["events","Termine"],["free","Freie Tage"],["notes","Notizbuch"]];
+const weekdays=["So","Mo","Di","Mi","Do","Fr","Sa"];
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const state=JSON.parse(localStorage.getItem("fkClean")||"{}");
+state.page=state.page||"day";state.date=state.date||iso(new Date());state.lessons=state.lessons||{};
+state.events=state.events||[];state.free=state.free||[];state.notes=state.notes||"";
+let editId=null;
+
+function save(){localStorage.setItem("fkClean",JSON.stringify(state))}
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+function dayKey(date){return date}
+function showToast(t){const x=document.createElement("div");x.className="toast";x.textContent=t;document.body.append(x);setTimeout(()=>x.remove(),1600)}
+function dateObj(){return new Date(state.date+"T12:00:00")}
+function setPage(p){state.page=p;save();render()}
+function navRender(){document.getElementById("nav").innerHTML=navItems.map(([k,t])=>`<button class="${state.page===k?'active':''}" data-page="${k}">${t}</button>`).join("");document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>setPage(b.dataset.page))}
+function move(n){let d=dateObj();d.setDate(d.getDate()+n);state.date=iso(d);save();render()}
+function lessonData(i){const k=state.date;if(!state.lessons[k])state.lessons[k]=Array.from({length:6},()=>({text:""}));return state.lessons[k][i]}
+function dayView(){
+ const d=dateObj();const heading=`${weekdays[d.getDay()]}, ${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`;
+ return `<div class="daybar"><strong>${esc(heading)}</strong><span></span><span class="muted">6 Unterrichtsstunden</span></div>`+
+ Array.from({length:6},(_,i)=>{const x=lessonData(i);return `<div class="lesson"><div class="lessonno">${i+1}. Stunde</div><input id="l${i}" value="${esc(x.text)}" placeholder="Eintrag eingeben …"><div class="tools"><button onclick="focusLesson(${i})">⌨️ Tastatur</button><button onclick="openHand(${i})">✍️ Handschrift</button></div></div>`}).join("")+
+ `<div class="card"><h3>Tagesnotiz</h3><textarea id="daynote" rows="5" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:9px" placeholder="Notizen für diesen Tag …">${esc(state.daynotes?.[state.date]||"")}</textarea></div>`;
+}
+function home(){return `<div class="cards"><div class="card"><h3>Heute</h3><p>Direkt zur Tagesplanung mit 6 Unterrichtsstunden.</p><button class="primary" onclick="setPage('day')">Tagesplanung</button></div><div class="card"><h3>Termine</h3><p>${state.events.length} Termin(e) gespeichert.</p><button onclick="setPage('events')">Termine öffnen</button></div><div class="card"><h3>Freie Tage</h3><p>${state.free.length} freie Tage eingetragen.</p><button onclick="setPage('free')">Freie Tage</button></div></div>`}
+function eventsView(){return `<div class="card"><button class="primary" onclick="openEvent()">+ Termin</button><div style="margin-top:15px">${state.events.length?state.events.map(e=>`<div class="card" style="border-left:7px solid ${e.color};margin:9px 0"><b>${esc(e.title)}</b><div>${esc(e.date)}</div><small>${esc(e.note||"")}</small><br><button onclick="openEvent('${e.id}')">Bearbeiten</button> <button onclick="deleteEvent('${e.id}')">Löschen</button></div>`).join(""):"Noch keine Termine."}</div></div>`}
+function freeView(){return `<div class="card"><h3>Freie Tage</h3><p>Trage eigene schulfreie Tage ein. Sie werden in den Kalender übernommen.</p><button class="primary" onclick="addFree()">+ Freien Tag eintragen</button><div style="margin-top:15px">${state.free.map((f,i)=>`<div class="card" style="margin:8px 0"><b>${esc(f.date)}</b> – ${esc(f.title)} <button onclick="state.free.splice(${i},1);save();render()">Löschen</button></div>`).join("")}</div></div>`}
+function notesView(){return `<div class="card"><h3>Notizbuch</h3><textarea id="notes" rows="18" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:9px" placeholder="Hier schreiben …">${esc(state.notes)}</textarea></div>`}
+function weekView(){let d=dateObj();d.setDate(d.getDate()-(d.getDay()+6)%7);return `<div class="cards">${Array.from({length:5},(_,i)=>{let x=new Date(d);x.setDate(d.getDate()+i);let k=iso(x);let n=(state.lessons[k]||[]).filter(z=>z.text).length;return `<div class="card"><h3>${weekdays[x.getDay()]} ${pad(x.getDate())}.${pad(x.getMonth()+1)}.</h3><p>${n} Einträge</p><button onclick="state.date='${k}';setPage('day')">Öffnen</button></div>`}).join("")}</div>`}
+function monthView(){let d=dateObj();return `<div class="cards">${Array.from({length:new Date(d.getFullYear(),d.getMonth()+1,0).getDate()},(_,i)=>{let k=iso(new Date(d.getFullYear(),d.getMonth(),i+1));let ev=state.events.filter(e=>e.date===k);let fr=state.free.some(f=>f.date===k);return `<div class="card" style="${fr?'background:#eef7ee':''}"><b>${i+1}.</b>${ev.map(e=>`<div style="margin-top:5px;padding:4px;border-radius:6px;background:${e.color};color:white">${esc(e.title)}</div>`).join("")}</div>`}).join("")}</div>`}
+function yearView(){return `<div class="cards">${Array.from({length:12},(_,i)=>`<div class="card"><h3>${new Date(2026,i,1).toLocaleString("de-DE",{month:"long"})}</h3><button onclick="state.date='${iso(new Date(2026,i,1))}';setPage('month')">Monat öffnen</button></div>`).join("")}</div>`}
+
+function render(){
+ navRender();document.getElementById("title").textContent=({home:"Übersicht",day:"Tagesplanung",week:"Wochenplanung",month:"Monatsübersicht",year:"Jahresübersicht",events:"Termine",free:"Freie Tage",notes:"Notizbuch"})[state.page];
+ document.getElementById("content").innerHTML={home,day:dayView,week:weekView,month:monthView,year:yearView,events:eventsView,free:freeView,notes:notesView}[state.page]();
+ if(state.page==="day"){for(let i=0;i<6;i++)document.getElementById("l"+i).oninput=e=>{lessonData(i).text=e.target.value;save()};document.getElementById("daynote").oninput=e=>{state.daynotes=state.daynotes||{};state.daynotes[state.date]=e.target.value;save()}}
+ if(state.page==="notes")document.getElementById("notes").oninput=e=>{state.notes=e.target.value;save()}
+}
+function focusLesson(i){document.getElementById("l"+i)?.focus()}
+let handIndex=0;
+function openHand(i){handIndex=i;clearCanvas();document.getElementById("handModal").classList.remove("hidden")}
+function closeHand(){document.getElementById("handModal").classList.add("hidden")}
+function clearCanvas(){let c=document.getElementById("handCanvas"),ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height)}
+function setupCanvas(){let c=document.getElementById("handCanvas"),ctx=c.getContext("2d");function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height}}let down=false,last; c.width=c.clientWidth*2;c.height=620;c.onpointerdown=e=>{down=true;last=pos(e);c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!down)return;let p=pos(e);ctx.lineWidth=4;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p};c.onpointerup=()=>down=false}
+function openEvent(id=null){editId=id;document.getElementById("eventModal").classList.remove("hidden");let e=id?state.events.find(x=>x.id===id):null;document.getElementById("eventHeading").textContent=e?"Termin bearbeiten":"Termin";document.getElementById("evDate").value=e?.date||state.date;document.getElementById("evTitle").value=e?.title||"";document.getElementById("evColor").value=e?.color||"#d97991";document.getElementById("evNote").value=e?.note||""}
+function closeEvent(){document.getElementById("eventModal").classList.add("hidden");editId=null}
+function deleteEvent(id){if(confirm("Termin löschen?")){state.events=state.events.filter(e=>e.id!==id);save();render()}}
+function addFree(){let date=prompt("Datum (JJJJ-MM-TT):",state.date);if(!date)return;let title=prompt("Bezeichnung:","Freier Tag");if(!title)return;state.free.push({date,title});save();render()}
+document.getElementById("prev").onclick=()=>move(-1);document.getElementById("next").onclick=()=>move(1);document.getElementById("today").onclick=()=>{state.date=iso(new Date());save();render()};document.getElementById("addEvent").onclick=()=>openEvent();
+document.getElementById("closeHand").onclick=closeHand;document.getElementById("clearHand").onclick=clearCanvas;
+document.getElementById("useTyped").onclick=()=>{let t=prompt("Text eingeben oder Apple Scribble verwenden:","");if(t!==null){lessonData(handIndex).text+=(lessonData(handIndex).text?" ":"")+t;save();closeHand();render()}};
+document.getElementById("closeEvent").onclick=closeEvent;document.getElementById("cancelEvent").onclick=closeEvent;
+document.getElementById("saveEvent").onclick=()=>{let e={id:editId||crypto.randomUUID(),date:document.getElementById("evDate").value,title:document.getElementById("evTitle").value.trim()||"Termin",color:document.getElementById("evColor").value,note:document.getElementById("evNote").value};if(editId){let i=state.events.findIndex(x=>x.id===editId);state.events[i]=e}else state.events.push(e);save();closeEvent();render()};
+setupCanvas();render();
+</script>
+</body></html>
